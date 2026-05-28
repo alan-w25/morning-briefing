@@ -168,5 +168,46 @@ async def get_upcoming_tasks() -> str:
         return json.dumps({"error": f"Unexpected error: {e}", "tasks": []})
 
 
+@mcp.tool()
+async def get_active_projects() -> str:
+    """
+    Return all Notion projects with Status='In Progress' and Archive=false.
+    Returns project name and status in API order.
+    """
+    try:
+        pages = await _paginate(
+            notion.databases.query,
+            {
+                "database_id": PROJECTS_DB_ID,
+                "filter": {
+                    "and": [
+                        {
+                            "property": "Status",
+                            "select": {"equals": "In Progress"},
+                        },
+                        {
+                            "property": "Archive",
+                            "checkbox": {"equals": False},
+                        },
+                    ]
+                },
+            },
+        )
+        projects = []
+        for page in pages:
+            props = page["properties"]
+            name = ""
+            if props.get("Name", {}).get("title"):
+                name = props["Name"]["title"][0]["plain_text"]
+            status = props.get("Status", {}).get("select", {})
+            status = status.get("name", "") if status else ""
+            projects.append({"project_name": name, "status": status})
+        return json.dumps({"projects": projects})
+    except APIResponseError as e:
+        return json.dumps({"error": str(e), "projects": []})
+    except Exception as e:
+        return json.dumps({"error": f"Unexpected error: {e}", "projects": []})
+
+
 if __name__ == "__main__":
     mcp.run()
