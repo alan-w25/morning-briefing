@@ -127,5 +127,46 @@ async def get_todays_tasks() -> str:
         return json.dumps({"error": f"Unexpected error: {e}", "tasks": []})
 
 
+@mcp.tool()
+async def get_upcoming_tasks() -> str:
+    """
+    Return all Notion tasks with Status='Next Action' due in the next 7 days
+    (excluding today), in America/New_York timezone.
+    Sorted: Daily Highlight first, then Urgent > High > Medium > Low.
+    """
+    today = datetime.now(ET).date()
+    tomorrow = (today + timedelta(days=1)).isoformat()
+    end_date = (today + timedelta(days=7)).isoformat()
+    try:
+        pages = await _paginate(
+            notion.databases.query,
+            {
+                "database_id": TASKS_DB_ID,
+                "filter": {
+                    "and": [
+                        {
+                            "property": "Status",
+                            "select": {"equals": "Next Action"},
+                        },
+                        {
+                            "property": "Due Date",
+                            "date": {"on_or_after": tomorrow},
+                        },
+                        {
+                            "property": "Due Date",
+                            "date": {"on_or_before": end_date},
+                        },
+                    ]
+                },
+            },
+        )
+        tasks = _sort_tasks([_extract_task(p) for p in pages])
+        return json.dumps({"tasks": tasks})
+    except APIResponseError as e:
+        return json.dumps({"error": str(e), "tasks": []})
+    except Exception as e:
+        return json.dumps({"error": f"Unexpected error: {e}", "tasks": []})
+
+
 if __name__ == "__main__":
     mcp.run()
