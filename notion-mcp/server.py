@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""
+Local MCP server for Alan's Notion Tasks and Projects databases.
+Provides structured, paginated queries via three tools.
+Transport: stdio (for Claude Code / launchd headless use)
+"""
+
+import json
+import os
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+from dotenv import load_dotenv
+from mcp.server.fastmcp import FastMCP
+from notion_client import AsyncClient
+from notion_client.errors import APIResponseError
+
+# Load .env first; if NOTION_TOKEN is already set (by launchd), it takes precedence
+load_dotenv()
+
+NOTION_TOKEN = os.environ.get("NOTION_TOKEN")
+TASKS_DB_ID = "6677b810-8c71-4ae4-8e46-a36bac2dfa0c"
+PROJECTS_DB_ID = "3d6d69e4-e733-49fc-9117-b7e14592e192"
+ET = ZoneInfo("America/New_York")
+
+PRIORITY_ORDER = {"Urgent": 0, "High": 1, "Medium": 2, "Low": 3}
+
+mcp = FastMCP("notion-tasks")
+notion = AsyncClient(auth=NOTION_TOKEN)
+
+
+async def _paginate(query_fn, params: dict) -> list[dict]:
+    """Exhaust all pages from a Notion database query, returning all results."""
+    results = []
+    cursor = None
+    while True:
+        if cursor:
+            params["start_cursor"] = cursor
+        response = await query_fn(**params)
+        results.extend(response["results"])
+        if not response.get("has_more"):
+            break
+        cursor = response.get("next_cursor")
+    return results
+
+
+def _extract_task(page: dict) -> dict:
+    """Extract structured task fields from a raw Notion page object."""
+    props = page["properties"]
+
+    name = ""
+    if props.get("Name", {}).get("title"):
+        name = props["Name"]["title"][0]["plain_text"]
+
+    status = props.get("Status", {}).get("select", {})
+    status = status.get("name", "") if status else ""
+
+    priority = props.get("Priority", {}).get("select", {})
+    priority = priority.get("name", "") if priority else ""
+
+    due_date = ""
+    if props.get("Due Date", {}).get("date"):
+        due_date = props["Due Date"]["date"].get("start", "")
+
+    daily_highlight = props.get("Daily Highlight", {}).get("checkbox", False)
+
+    project = ""
+    relations = props.get("Project/Area", {}).get("relation", [])
+    if relations:
+        # Relation only gives IDs; use first relation's ID as project identifier.
+        # Full project name resolution would require a separate API call per task —
+        # out of scope for this server. The briefing prompt can use project ID or skip.
+        project = relations[0].get("id", "")
+
+    return {
+        "name": name,
+        "status": status,
+        "priority": priority,
+        "due_date": due_date,
+        "daily_highlight": daily_highlight,
+        "project": project,
+    }
+
+
+def _sort_tasks(tasks: list[dict]) -> list[dict]:
+    """Sort tasks: Daily Highlight first, then by Priority (Urgent→High→Medium→Low)."""
+    return sorted(
+        tasks,
+        key=lambda t: (
+            0 if t["daily_highlight"] else 1,
+            PRIORITY_ORDER.get(t["priority"], 99),
+        ),
+    )
+
+
+if __name__ == "__main__":
+    mcp.run()
