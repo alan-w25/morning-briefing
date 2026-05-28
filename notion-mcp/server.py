@@ -29,14 +29,19 @@ mcp = FastMCP("notion-tasks")
 notion = AsyncClient(auth=NOTION_TOKEN)
 
 
-async def _paginate(query_fn, params: dict) -> list[dict]:
-    """Exhaust all pages from a Notion database query, returning all results."""
+async def _query_database(database_id: str, filter: dict) -> list[dict]:
+    """Exhaust all pages from a Notion database query, returning all results.
+
+    notion-client v3 uses data_sources.query() — the database ID doubles as
+    the data source ID.
+    """
     results = []
     cursor = None
     while True:
+        kwargs = {"filter": filter}
         if cursor:
-            params["start_cursor"] = cursor
-        response = await query_fn(**params)
+            kwargs["start_cursor"] = cursor
+        response = await notion.data_sources.query(database_id, **kwargs)
         results.extend(response["results"])
         if not response.get("has_more"):
             break
@@ -101,22 +106,19 @@ async def get_todays_tasks() -> str:
     """
     today = datetime.now(ET).date().isoformat()  # e.g. "2026-05-27"
     try:
-        pages = await _paginate(
-            notion.databases.query,
+        pages = await _query_database(
+            TASKS_DB_ID,
             {
-                "database_id": TASKS_DB_ID,
-                "filter": {
-                    "and": [
-                        {
-                            "property": "Status",
-                            "select": {"equals": "Next Action"},
-                        },
-                        {
-                            "property": "Due Date",
-                            "date": {"equals": today},
-                        },
-                    ]
-                },
+                "and": [
+                    {
+                        "property": "Status",
+                        "status": {"equals": "Next Action"},
+                    },
+                    {
+                        "property": "Due Date",
+                        "date": {"equals": today},
+                    },
+                ]
             },
         )
         tasks = _sort_tasks([_extract_task(p) for p in pages])
@@ -138,26 +140,23 @@ async def get_upcoming_tasks() -> str:
     tomorrow = (today + timedelta(days=1)).isoformat()
     end_date = (today + timedelta(days=7)).isoformat()
     try:
-        pages = await _paginate(
-            notion.databases.query,
+        pages = await _query_database(
+            TASKS_DB_ID,
             {
-                "database_id": TASKS_DB_ID,
-                "filter": {
-                    "and": [
-                        {
-                            "property": "Status",
-                            "select": {"equals": "Next Action"},
-                        },
-                        {
-                            "property": "Due Date",
-                            "date": {"on_or_after": tomorrow},
-                        },
-                        {
-                            "property": "Due Date",
-                            "date": {"on_or_before": end_date},
-                        },
-                    ]
-                },
+                "and": [
+                    {
+                        "property": "Status",
+                        "status": {"equals": "Next Action"},
+                    },
+                    {
+                        "property": "Due Date",
+                        "date": {"on_or_after": tomorrow},
+                    },
+                    {
+                        "property": "Due Date",
+                        "date": {"on_or_before": end_date},
+                    },
+                ]
             },
         )
         tasks = _sort_tasks([_extract_task(p) for p in pages])
@@ -175,22 +174,19 @@ async def get_active_projects() -> str:
     Returns project name and status in API order.
     """
     try:
-        pages = await _paginate(
-            notion.databases.query,
+        pages = await _query_database(
+            PROJECTS_DB_ID,
             {
-                "database_id": PROJECTS_DB_ID,
-                "filter": {
-                    "and": [
-                        {
-                            "property": "Status",
-                            "select": {"equals": "In Progress"},
-                        },
-                        {
-                            "property": "Archive",
-                            "checkbox": {"equals": False},
-                        },
-                    ]
-                },
+                "and": [
+                    {
+                        "property": "Status",
+                        "status": {"equals": "In Progress"},
+                    },
+                    {
+                        "property": "Archive",
+                        "checkbox": {"equals": False},
+                    },
+                ]
             },
         )
         projects = []
