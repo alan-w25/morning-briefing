@@ -93,5 +93,39 @@ def _sort_tasks(tasks: list[dict]) -> list[dict]:
     )
 
 
+@mcp.tool()
+async def get_todays_tasks() -> str:
+    """
+    Return all Notion tasks with Status='Next Action' due today (America/New_York).
+    Sorted: Daily Highlight first, then Urgent > High > Medium > Low.
+    """
+    today = datetime.now(ET).date().isoformat()  # e.g. "2026-05-27"
+    try:
+        pages = await _paginate(
+            notion.databases.query,
+            {
+                "database_id": TASKS_DB_ID,
+                "filter": {
+                    "and": [
+                        {
+                            "property": "Status",
+                            "select": {"equals": "Next Action"},
+                        },
+                        {
+                            "property": "Due Date",
+                            "date": {"equals": today},
+                        },
+                    ]
+                },
+            },
+        )
+        tasks = _sort_tasks([_extract_task(p) for p in pages])
+        return json.dumps({"tasks": tasks})
+    except APIResponseError as e:
+        return json.dumps({"error": str(e), "tasks": []})
+    except Exception as e:
+        return json.dumps({"error": f"Unexpected error: {e}", "tasks": []})
+
+
 if __name__ == "__main__":
     mcp.run()
