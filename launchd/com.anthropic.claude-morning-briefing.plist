@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.anthropic.claude-morning-briefing</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/bin/claude</string>
+    <string>-p</string>
+    <string>/Users/alanwu/.claude/morning-briefing-prompt.md</string>
+    <string>--channels</string>
+    <string>plugin:imessage@claude-plugins-official</string>
+    <string>--dangerously-skip-permissions</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>6</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+  <key>WorkingDirectory</key>
+  <string>/Users/alanwu</string>
+  <key>StandardOutPath</key>
+  <string>/tmp/claude-morning-briefing.stdout.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/claude-morning-briefing.stderr.log</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>/Users/alanwu</string>
+    <key>PATH</key>
+    <string>/Users/alanwu/.npm-global/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+    <key>NOTION_TOKEN</key>
+    <string>PLACEHOLDER_SET_LOCALLY</string>
+  </dict>
+</dict>
+</plist>
