@@ -7,23 +7,16 @@
   <string>com.anthropic.claude-morning-briefing</string>
   <key>ProgramArguments</key>
   <array>
-    <string>/opt/homebrew/bin/claude</string>
-    <string>--dangerously-skip-permissions</string>
-    <string>--model</string>
-    <string>claude-sonnet-4-6</string>
-    <string>--mcp-config</string>
-    <string>/Users/alanwu/.mcp.json</string>
-    <string>--channels</string>
-    <string>plugin:imessage@claude-plugins-official</string>
-    <string>-p</string>
-    <string>Execute the morning briefing now.</string>
-  </array>
+    <string>/bin/bash</string>
+    <string>-c</string>
+    <string>/opt/homebrew/bin/claude --dangerously-skip-permissions --model claude-sonnet-4-6 --mcp-config /Users/alanwu/.mcp.json --channels plugin:imessage@claude-plugins-official -p "$(cat /Users/alanwu/.claude/morning-briefing-prompt.md)"</string>
+    </array>
   <key>StartCalendarInterval</key>
   <dict>
     <key>Hour</key>
     <integer>6</integer>
     <key>Minute</key>
-    <integer>0</integer>
+    <integer>15</integer>
   </dict>
   <key>WorkingDirectory</key>
   <string>/Users/alanwu</string>

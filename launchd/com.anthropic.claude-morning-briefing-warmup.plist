@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.anthropic.claude-morning-briefing-warmup</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>-c</string>
+    <string>/opt/homebrew/bin/claude --dangerously-skip-permissions --model claude-haiku-4-5-20251001 --mcp-config /Users/alanwu/.mcp.json -p "$(cat /Users/alanwu/.claude/morning-briefing-warmup-prompt.md)"</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>6</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+  <key>WorkingDirectory</key>
+  <string>/Users/alanwu</string>
+  <key>StandardOutPath</key>
+  <string>/tmp/claude-morning-briefing-warmup.stdout.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/claude-morning-briefing-warmup.stderr.log</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>/Users/alanwu</string>
+    <key>PATH</key>
+    <string>/Users/alanwu/.npm-global/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+    <key>NOTION_TOKEN</key>
+    <string>PLACEHOLDER_SET_LOCALLY</string>
+  </dict>
+</dict>
+</plist>
